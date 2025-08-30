@@ -1,0 +1,79 @@
+# MCP Server Configuration
+# This file defines the available MCP servers and their capabilities
+
+servers:
+  imagen:
+    command: "mcp-imagen-go"
+    transport: "stdio"
+    timeout: 120
+    capabilities:
+      - "image_generation"
+      - "image_editing"
+    description: "Imagen 3/4 image generation and editing"
+    priority: "high"
+    health_check_method: "tools/list"
+    
+  veo:
+    command: "mcp-veo-go"
+    transport: "stdio"
+    timeout: 300
+    capabilities:
+      - "text_to_video"
+      - "image_to_video"
+    description: "Veo video generation from text and images"
+    priority: "high"
+    health_check_method: "tools/list"
+    
+  lyria:
+    command: "mcp-lyria-go"
+    transport: "stdio"
+    timeout: 180
+    capabilities:
+      - "music_generation"
+    description: "Lyria music generation from text prompts"
+    priority: "medium"
+    health_check_method: "tools/list"
+    
+  chirp3:
+    command: "mcp-chirp3-go"
+    transport: "stdio"
+    timeout: 60
+    capabilities:
+      - "text_to_speech"
+      - "voice_synthesis"
+    description: "Chirp3-HD high-quality text-to-speech"
+    priority: "medium"
+    health_check_method: "tools/list"
+    
+  avtool:
+    command: "mcp-avtool-go"
+    transport: "stdio"
+    timeout: 240
+    capabilities:
+      - "audio_editing"
+      - "video_editing"
+      - "format_conversion"
+    description: "Audio/video compositing and manipulation"
+    priority: "medium"
+    health_check_method: "tools/list"
+    
+  gemini:
+    command: "mcp-gemini-go"
+    transport: "stdio"
+    timeout: 90
+    capabilities:
+      - "multimodal_ai"
+      - "text_generation"
+      - "image_understanding"
+    description: "Gemini multimodal AI assistance"
+    priority: "high"
+    health_check_method: "tools/list"
+
+# Global server settings
+global_settings:
+  max_concurrent_connections: 3
+  connection_retry_attempts: 3
+  connection_retry_delay: 2
+  health_check_interval: 30
+  auto_reconnect: true
+  log_server_communication: false

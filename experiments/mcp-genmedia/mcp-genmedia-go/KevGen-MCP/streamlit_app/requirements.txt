@@ -1,0 +1,31 @@
+streamlit
+
+# Media handling
+Pillow
+opencv-python
+librosa
+moviepy
+
+# Async and utilities
+aiofiles
+asyncio
+pydantic
+pyyaml
+python-dotenv
+
+# Web and HTTP
+requests
+httpx
+
+# Data handling
+pandas
+numpy
+
+# Logging and monitoring
+loguru
+
+# Development and testing
+pytest
+pytest-asyncio
+black
+isort
