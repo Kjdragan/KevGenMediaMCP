@@ -2,6 +2,7 @@
 KevGen-MCP ADK Agent
 
 Simple ADK agent implementation that integrates with MCP servers for multimedia generation.
+Includes Arize AX observability for monitoring and debugging.
 """
 
 import os
@@ -15,6 +16,10 @@ from google.adk.tools.mcp_tool.mcp_toolset import (
 
 # Load environment variables
 load_dotenv()
+
+# Set up Arize observability (must be done before creating the agent)
+from .arize_config import setup_arize_tracing
+setup_arize_tracing()
 
 project_id = os.getenv("PROJECT_ID")
 
