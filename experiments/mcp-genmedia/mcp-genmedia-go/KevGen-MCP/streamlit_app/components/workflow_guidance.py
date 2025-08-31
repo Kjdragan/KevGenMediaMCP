@@ -508,7 +508,7 @@ def render_workflow_card(workflow: WorkflowTemplate, available_servers: List[str
         col1, col2, col3 = st.columns(3)
         
         with col1:
-            if st.button(f"🚀 Start Workflow", key=f"start_{workflow.id}", disabled=bool(missing_servers)):
+            if st.button("🚀 Start this workflow", key=f"start_{workflow.id}_{unique_id}", disabled=bool(missing_servers)):
                 if guidance.start_workflow(workflow.id):
                     st.session_state.active_workflow_id = workflow.id
                     st.session_state.workflow_mode = True
@@ -516,7 +516,7 @@ def render_workflow_card(workflow: WorkflowTemplate, available_servers: List[str
                     st.rerun()
         
         with col2:
-            if st.button(f"👀 Preview Steps", key=f"preview_{workflow.id}"):
+            if st.button("📋 View Details", key=f"details_{workflow.id}_{unique_id}"):
                 st.session_state.preview_workflow_id = workflow.id
         
         with col3:
@@ -611,6 +611,9 @@ def render_active_workflow_guidance():
 def render_workflow_quick_start(available_servers: List[str]):
     """Render quick workflow recommendations"""
     
+    import time
+    import streamlit as st
+    
     guidance = WorkflowGuidance()
     compatible_workflows = guidance.get_workflows_by_requirements(available_servers)
     
@@ -626,6 +629,8 @@ def render_workflow_quick_start(available_servers: List[str]):
     recommended = beginner_workflows[:2] if beginner_workflows else compatible_workflows[:2]
     
     for workflow in recommended:
+        import uuid
+        unique_id = str(uuid.uuid4())[:8]
         with st.container(border=True):
             col1, col2 = st.columns([3, 1])
             
@@ -635,7 +640,7 @@ def render_workflow_quick_start(available_servers: List[str]):
                 st.caption(f"⏱️ {workflow.estimated_total_time} • 🟢 {workflow.difficulty}")
             
             with col2:
-                if st.button("▶️ Start", key=f"quick_{workflow.id}", use_container_width=True):
+                if st.button("⏭️ Next Step", key=f"next_step_{unique_id}", use_container_width=True):
                     if guidance.start_workflow(workflow.id):
                         st.session_state.active_workflow_id = workflow.id
                         st.session_state.workflow_mode = True

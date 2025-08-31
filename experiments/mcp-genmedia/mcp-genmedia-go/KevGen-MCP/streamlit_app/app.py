@@ -15,8 +15,7 @@ from dotenv import load_dotenv
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from adk_agent.main_agent import KevGenADKAgent
-from adk_agent.config import ADKAgentConfig
+from adk_agent.main_agent import root_agent
 from streamlit_app.pages import multimodal
 
 # Load environment variables
@@ -87,9 +86,7 @@ st.markdown("""
 def initialize_agent():
     """Initialize the ADK agent with caching"""
     try:
-        config = ADKAgentConfig.load_from_env()
-        agent = KevGenADKAgent(config)
-        return agent
+        return root_agent
     except Exception as e:
         st.error(f"Failed to initialize ADK agent: {str(e)}")
         return None
@@ -98,8 +95,7 @@ def initialize_agent():
 def display_sidebar():
     """Display the sidebar with server status and controls"""
     with st.sidebar:
-        st.logo("🎨")
-        st.title("AI Creative Studio")
+        st.title("🎨 AI Creative Studio")
         
         # Server status section
         with st.expander("🔗 Server Status", expanded=True):
@@ -108,31 +104,15 @@ def display_sidebar():
                 
                 # Get server health status
                 try:
-                    health_status = asyncio.run(agent.get_server_health_status())
-                    
-                    for server_name, status in health_status.items():
-                        if status['healthy']:
-                            st.markdown(f"""
-                                <div class="server-status server-online">
-                                    ✅ {server_name.title()}: Online
-                                    <br><small>Response: {status.get('response_time', 'N/A')}ms</small>
-                                </div>
-                            """, unsafe_allow_html=True)
-                        else:
-                            st.markdown(f"""
-                                <div class="server-status server-offline">
-                                    ❌ {server_name.title()}: Offline
-                                    <br><small>Error: {status.get('error', 'Unknown')}</small>
-                                </div>
-                            """, unsafe_allow_html=True)
-                            
+                    # Use a simple health check based on available toolsets
+                    if hasattr(agent, 'toolsets') and agent.toolsets:
+                        for toolset in agent.toolsets:
+                            server_name = getattr(toolset, 'name', 'Unknown Server')
+                            st.success(f"✅ {server_name}")
+                    else:
+                        st.info("🔄 No servers configured")
                 except Exception as e:
-                    st.markdown(f"""
-                        <div class="server-status server-unknown">
-                            ⚠️ Status Check Failed
-                            <br><small>{str(e)}</small>
-                        </div>
-                    """, unsafe_allow_html=True)
+                    st.error(f"Status Check Failed: {str(e)}")
             else:
                 st.warning("Agent not initialized")
         

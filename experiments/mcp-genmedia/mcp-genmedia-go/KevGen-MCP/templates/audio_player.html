@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KevGen Audio Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1rem;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .search-box input {
+            width: 100%;
+            padding: 12px 20px;
+            border: 2px solid #ddd;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: #667eea;
+        }
+
+        .refresh-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: #5a6fd8;
+        }
+
+        .audio-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .audio-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .audio-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .audio-info {
+            margin-bottom: 15px;
+        }
+
+        .audio-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+            color: #333;
+            margin-bottom: 8px;
+            word-break: break-all;
+        }
+
+        .audio-meta {
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 4px;
+        }
+
+        .audio-controls {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5a6fd8;
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .btn-success {
+            background: #28a745;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #218838;
+        }
+
+        .audio-player {
+            width: 100%;
+            margin-top: 10px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .success {
+            background: #d4edda;
+            color: #155724;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .stats {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #666;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .search-box {
+                min-width: 100%;
+            }
+
+            .audio-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 KevGen Audio Player</h1>
+            <p>Play your generated music from Google Cloud Storage</p>
+        </div>
+
+        <div class="controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search audio files..." />
+            </div>
+            <button class="refresh-btn" onclick="loadAudioFiles()">🔄 Refresh</button>
+        </div>
+
+        <div id="messageArea"></div>
+        <div id="statsArea" class="stats"></div>
+        <div id="audioGrid" class="audio-grid"></div>
+        <div id="loadingArea" class="loading" style="display: none;">Loading audio files...</div>
+    </div>
+
+    <script>
+        let audioFiles = [];
+        let filteredFiles = [];
+
+        // Load audio files on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadAudioFiles();
+            
+            // Setup search functionality
+            document.getElementById('searchInput').addEventListener('input', function() {
+                filterAudioFiles(this.value);
+            });
+        });
+
+        async function loadAudioFiles() {
+            const loadingArea = document.getElementById('loadingArea');
+            const audioGrid = document.getElementById('audioGrid');
+            const messageArea = document.getElementById('messageArea');
+            
+            loadingArea.style.display = 'block';
+            audioGrid.innerHTML = '';
+            messageArea.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/audio/list');
+                const data = await response.json();
+                
+                if (data.success) {
+                    audioFiles = data.files;
+                    filteredFiles = [...audioFiles];
+                    displayAudioFiles();
+                    updateStats();
+                    showMessage(`Loaded ${data.count} audio files`, 'success');
+                } else {
+                    showMessage(`Error: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`Failed to load audio files: ${error.message}`, 'error');
+            } finally {
+                loadingArea.style.display = 'none';
+            }
+        }
+
+        function filterAudioFiles(searchTerm) {
+            const term = searchTerm.toLowerCase();
+            filteredFiles = audioFiles.filter(file => 
+                file.name.toLowerCase().includes(term)
+            );
+            displayAudioFiles();
+            updateStats();
+        }
+
+        function displayAudioFiles() {
+            const audioGrid = document.getElementById('audioGrid');
+            
+            if (filteredFiles.length === 0) {
+                audioGrid.innerHTML = '<div class="loading">No audio files found</div>';
+                return;
+            }
+            
+            audioGrid.innerHTML = filteredFiles.map(file => `
+                <div class="audio-card">
+                    <div class="audio-info">
+                        <div class="audio-name">${file.name}</div>
+                        <div class="audio-meta">Size: ${formatFileSize(file.size)}</div>
+                        <div class="audio-meta">Created: ${formatDate(file.created)}</div>
+                        <div class="audio-meta">Type: ${file.content_type || 'audio/wav'}</div>
+                    </div>
+                    <div class="audio-controls">
+                        <button class="btn btn-primary" onclick="streamAudio('${file.name}')">
+                            🎵 Stream
+                        </button>
+                        <button class="btn btn-secondary" onclick="playLocal('${file.name}')">
+                            🔊 Play Local
+                        </button>
+                        <button class="btn btn-success" onclick="downloadAudio('${file.name}')">
+                            💾 Download
+                        </button>
+                    </div>
+                    <audio class="audio-player" id="player-${btoa(file.name)}" controls style="display: none;">
+                        Your browser does not support the audio element.
+                    </audio>
+                </div>
+            `).join('');
+        }
+
+        async function streamAudio(fileName) {
+            try {
+                showMessage('Generating stream URL...', 'success');
+                
+                const response = await fetch(`/api/audio/stream/${encodeURIComponent(fileName)}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const playerId = `player-${btoa(fileName)}`;
+                    const audioPlayer = document.getElementById(playerId);
+                    
+                    audioPlayer.src = data.stream_url;
+                    audioPlayer.style.display = 'block';
+                    audioPlayer.load();
+                    
+                    // Try to play automatically
+                    try {
+                        await audioPlayer.play();
+                        showMessage(`Now streaming: ${fileName}`, 'success');
+                    } catch (playError) {
+                        showMessage(`Stream ready. Click play button to start: ${fileName}`, 'success');
+                    }
+                } else {
+                    showMessage(`Failed to stream: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`Stream error: ${error.message}`, 'error');
+            }
+        }
+
+        async function playLocal(fileName) {
+            try {
+                showMessage('Starting local playback...', 'success');
+                
+                const response = await fetch(`/api/audio/play/${encodeURIComponent(fileName)}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    showMessage(`Local playback started: ${fileName}`, 'success');
+                } else {
+                    showMessage(`Failed to play locally: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showMessage(`Playback error: ${error.message}`, 'error');
+            }
+        }
+
+        async function downloadAudio(fileName) {
+            try {
+                showMessage('Preparing download...', 'success');
+                
+                const link = document.createElement('a');
+                link.href = `/api/audio/download/${encodeURIComponent(fileName)}`;
+                link.download = fileName;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                
+                showMessage(`Download started: ${fileName}`, 'success');
+            } catch (error) {
+                showMessage(`Download error: ${error.message}`, 'error');
+            }
+        }
+
+        function showMessage(message, type) {
+            const messageArea = document.getElementById('messageArea');
+            messageArea.innerHTML = `<div class="${type}">${message}</div>`;
+            
+            // Auto-hide success messages after 5 seconds
+            if (type === 'success') {
+                setTimeout(() => {
+                    messageArea.innerHTML = '';
+                }, 5000);
+            }
+        }
+
+        function updateStats() {
+            const statsArea = document.getElementById('statsArea');
+            const totalSize = filteredFiles.reduce((sum, file) => sum + (file.size || 0), 0);
+            
+            statsArea.innerHTML = `
+                Showing ${filteredFiles.length} of ${audioFiles.length} files 
+                (Total size: ${formatFileSize(totalSize)})
+            `;
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            return new Date(dateString).toLocaleString();
+        }
+    </script>
+</body>
+</html>

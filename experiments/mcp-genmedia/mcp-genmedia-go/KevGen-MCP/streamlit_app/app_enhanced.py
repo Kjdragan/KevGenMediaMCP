@@ -365,7 +365,7 @@ def render_templates_modal():
 @st.dialog("✨ Creative Inspiration")
 def render_inspiration_modal():
     """Render inspiration generator as modal"""
-    render_inspiration_generator()
+    render_inspiration_generator("modal")
     
     if st.button("❌ Close", use_container_width=True):
         st.session_state.show_inspiration = False

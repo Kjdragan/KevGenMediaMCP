@@ -288,6 +288,9 @@ class SmartPrompting:
 def render_smart_prompt_input(placeholder: str = "What would you like to create?"):
     """Render enhanced prompt input with smart suggestions"""
     
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
+    
     smart_prompting = SmartPrompting()
     
     # Main prompt input
@@ -298,14 +301,14 @@ def render_smart_prompt_input(placeholder: str = "What would you like to create?
             label="Your creative prompt:",
             placeholder=placeholder,
             height=100,
-            key="smart_prompt_input",
+            key=f"smart_prompt_input_{unique_id}",
             help="Describe what you want to create. Be specific about style, mood, and details!"
         )
     
     with col2:
         st.write("**Quick Actions**")
         
-        if st.button("🎲 Random Idea", help="Get a random creative prompt"):
+        if st.button("🎲 Random Idea", help="Get a random creative prompt", key=f"random_idea_btn_{unique_id}"):
             templates = smart_prompting.get_prompt_templates()
             if templates:
                 random_template = random.choice(templates)
@@ -313,10 +316,10 @@ def render_smart_prompt_input(placeholder: str = "What would you like to create?
                 st.session_state.smart_prompt_input = generated_prompt
                 st.rerun()
         
-        if st.button("✨ Templates", help="Browse prompt templates"):
+        if st.button("✨ Templates", help="Browse prompt templates", key=f"templates_btn_{unique_id}"):
             st.session_state.show_templates = True
         
-        if st.button("💡 Examples", help="Show example prompts"):
+        if st.button("💡 Examples", help="Show example prompts", key=f"examples_btn_{unique_id}"):
             st.session_state.show_examples = True
     
     # Show prompt improvements if user has typed something
@@ -416,8 +419,14 @@ def render_contextual_help(available_servers: List[str]):
                             st.success("Example added to prompt input!")
 
 
-def render_inspiration_generator():
+def render_inspiration_generator(key_prefix="main"):
     """Render creative inspiration generator"""
+    
+    import streamlit as st
+    import uuid
+    
+    # Use unique ID to prevent duplicate keys
+    unique_id = str(uuid.uuid4())[:8]
     
     smart_prompting = SmartPrompting()
     
@@ -426,7 +435,7 @@ def render_inspiration_generator():
     col1, col2 = st.columns(2)
     
     with col1:
-        if st.button("🖼️ Image Ideas", use_container_width=True):
+        if st.button("🖼️ Image Ideas", use_container_width=True, key=f"{key_prefix}_inspiration_image_ideas_{unique_id}"):
             templates = smart_prompting.get_prompt_templates("image_generation")
             if templates:
                 random_template = random.choice(templates)
@@ -435,7 +444,7 @@ def render_inspiration_generator():
                 st.write(idea)
     
     with col2:
-        if st.button("🎬 Video Ideas", use_container_width=True):
+        if st.button("🎬 Video Ideas", use_container_width=True, key=f"{key_prefix}_inspiration_video_ideas_{unique_id}"):
             templates = smart_prompting.get_prompt_templates("video_creation")
             if templates:
                 random_template = random.choice(templates)
@@ -446,7 +455,7 @@ def render_inspiration_generator():
     col3, col4 = st.columns(2)
     
     with col3:
-        if st.button("🎵 Music Ideas", use_container_width=True):
+        if st.button("🎵 Music Ideas", use_container_width=True, key=f"{key_prefix}_inspiration_music_ideas_{unique_id}"):
             templates = smart_prompting.get_prompt_templates("music_composition")
             if templates:
                 random_template = random.choice(templates)
@@ -455,7 +464,7 @@ def render_inspiration_generator():
                 st.write(idea)
     
     with col4:
-        if st.button("🎙️ Voice Ideas", use_container_width=True):
+        if st.button("🎙️ Voice Ideas", use_container_width=True, key=f"{key_prefix}_inspiration_voice_ideas_{unique_id}"):
             templates = smart_prompting.get_prompt_templates("voice_synthesis")
             if templates:
                 random_template = random.choice(templates)

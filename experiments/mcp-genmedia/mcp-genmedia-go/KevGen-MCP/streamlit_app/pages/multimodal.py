@@ -93,11 +93,15 @@ def render_chat_interface(agent, media_focus: Optional[str] = None):
 def render_file_upload_area():
     """Render file upload interface"""
     
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
+    
     with st.expander("📁 Upload Reference Files", expanded=False):
         uploaded_files = st.file_uploader(
             "Upload images, videos, audio files, or documents",
             accept_multiple_files=True,
             type=['png', 'jpg', 'jpeg', 'gif', 'webp', 'mp4', 'mov', 'avi', 'mp3', 'wav', 'flac', 'txt', 'pdf'],
+            key=f"multimodal_file_uploader_{unique_id}",
             help="Upload files to use as references for generation"
         )
         
@@ -115,11 +119,10 @@ def render_enhanced_chat_input(agent, media_focus: Optional[str] = None):
     placeholder = get_contextual_placeholder(media_focus, agent)
     
     # Smart prompt input with templates and suggestions
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
     user_input = render_smart_prompt_input(
-        placeholder=placeholder,
-        suggested_text=suggested_prompt,
-        media_focus=media_focus,
-        key=f"smart_input_{media_focus or 'general'}"
+        placeholder=f"{placeholder}_{unique_id}"
     )
     
     # Clear suggested prompt after use
@@ -363,7 +366,9 @@ def display_video_content(media_item: Dict[str, Any], index: int):
     with col2:
         st.button(f"✂️ Edit", key=f"edit_vid_{index}")
     with col3:
-        st.button(f"🔄 Variations", key=f"vary_vid_{index}")
+        if st.button("🔄 Refresh Suggestions", use_container_width=True, key=f"refresh_suggestions_{index}"):
+            # Force refresh of suggestions
+            st.rerun()
 
 
 def display_audio_content(media_item: Dict[str, Any], index: int):
@@ -396,17 +401,25 @@ def render_empty_chat_guidance(agent, media_focus: Optional[str] = None):
     
     # Show inspiration generator
     with st.expander("✨ Need Inspiration?", expanded=True):
-        render_inspiration_generator(media_focus)
+        render_inspiration_generator("empty_chat")
     
     # Quick workflow suggestions
-    render_workflow_quick_start(available_servers, media_focus)
+    if available_servers:
+        render_workflow_quick_start(available_servers)
 
 
 def render_pre_input_suggestions(agent, media_focus: Optional[str] = None):
-    """Render smart suggestions above the input"""
+    """Render pre-input suggestions and contextual help"""
     
-    # Get conversation context
-    recent_messages = st.session_state.get('messages', [])[-3:]
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
+    
+    # Quick action buttons
+    col1, col2, col3 = st.columns(3)
+    
+    with col1:
+        if st.button("💡 Help", help="Show contextual help", key=f"help_btn_{unique_id}"):
+            pass  # Add functionality here
     
     try:
         available_servers = asyncio.run(get_available_servers(agent)) if agent else []
@@ -414,20 +427,18 @@ def render_pre_input_suggestions(agent, media_focus: Optional[str] = None):
         available_servers = []
     
     # Show smart suggestions if we have context
-    if recent_messages or media_focus:
+    if available_servers:
         with st.container():
             col1, col2 = st.columns([3, 1])
             
             with col1:
                 render_smart_suggestions(
-                    context={'messages': recent_messages, 'media_focus': media_focus},
-                    available_servers=available_servers,
-                    compact=True
+                    user_input=""
                 )
             
             with col2:
                 # Quick help toggle
-                if st.button("💡 Help", help="Show contextual help"):
+                if st.button("🎯 Focus Mode", help="Enter focused creation mode", key=f"focus_btn_{unique_id}"):
                     st.session_state.show_contextual_help = not st.session_state.get('show_contextual_help', False)
 
 

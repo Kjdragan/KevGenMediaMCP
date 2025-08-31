@@ -562,35 +562,69 @@ def render_workflow_templates():
 
 
 def render_smart_suggestions(user_input: str = ""):
-    """Render smart suggestions based on user input or context"""
+    """Render smart suggestions based on available capabilities"""
+    
+    import uuid
+    unique_id = str(uuid.uuid4())[:8]
     
     discovery = CapabilityDiscovery()
     
-    if user_input:
-        suggestions = discovery.get_workflow_suggestions(user_input)
-        
-        if suggestions:
-            st.subheader("💡 Suggested Workflows")
+    # Get available servers from session state or detect them
+    available_servers = st.session_state.get('available_servers', [])
+    
+    if not available_servers:
+        st.info("🔌 Connect MCP servers to see smart suggestions")
+        return
+    
+    # Analyze user input for context
+    context = discovery.analyze_user_intent(user_input) if user_input else None
+    
+    # Get relevant capabilities
+    relevant_caps = discovery.get_relevant_capabilities(available_servers, context)
+    
+    if not relevant_caps:
+        st.info("🤔 No specific suggestions available. Try describing what you want to create!")
+        return
+    
+    # Show capability suggestions
+    st.subheader("✨ Smart Suggestions")
+    
+    for cap_name, capability in relevant_caps.items():
+        with st.expander(f"🔧 {capability.name}", expanded=False):
+            st.write(capability.description)
             
-            for workflow_id in suggestions:
-                workflow = discovery.workflow_templates[workflow_id]
+            # Show examples
+            if capability.examples:
+                st.write("**Examples:**")
+                for i, example in enumerate(capability.examples[:2]):  # Show first 2 examples
+                    if st.button(f"💡 {example}", key=f"example_{cap_name}_{i}_{unique_id}"):
+                        st.session_state.suggested_prompt = example
+                        st.rerun()
+    
+    # Show workflow suggestions if available
+    workflows = discovery.get_suggested_workflows(available_servers, context)
+    
+    if workflows:
+        st.subheader("🔄 Suggested Workflows")
+        
+        for workflow_id, workflow in workflows.items():
+            with st.container(border=True):
+                col1, col2 = st.columns([3, 1])
                 
-                with st.container(border=True):
-                    col1, col2 = st.columns([4, 1])
-                    
-                    with col1:
-                        st.write(f"**{workflow['title']}**")
+                with col1:
+                    st.write(f"**{workflow['name']}**")
+                    if 'description' in workflow:
                         st.caption(workflow['description'])
                     
-                    with col2:
-                        if st.button("Try it", key=f"suggest_{workflow_id}"):
-                            st.session_state.active_workflow = workflow_id
-                            st.success("Workflow activated!")
+                with col2:
+                    if st.button("Try it", key=f"suggest_{workflow_id}_{unique_id}"):
+                        st.session_state.active_workflow = workflow_id
+                        st.success("Workflow activated!")
     
     # Random inspiration
     st.subheader("✨ Need Inspiration?")
     
-    if st.button("🎲 Show me random examples"):
+    if st.button("🎲 Show me random examples", key=f"random_examples_{unique_id}"):
         examples = discovery.get_random_examples(3)
         
         for tool_name, example in examples:
