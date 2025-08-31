@@ -11,13 +11,11 @@ The agent provides:
 - Async-first architecture for scalable operations
 """
 
-from .config import ADKAgentConfig
-from .main_agent import KevGenADKAgent
+from .main_agent import root_agent
 
 __version__ = "1.0.0"
 __author__ = "KevGen-MCP Team"
 
 __all__ = [
-    "ADKAgentConfig",
-    "KevGenADKAgent",
+    "root_agent",
 ]

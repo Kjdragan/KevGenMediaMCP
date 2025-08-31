@@ -226,8 +226,8 @@ func imagenGenerationHandler(client *genai.Client, ctx context.Context, request 
 
 	modelInput, ok := request.GetArguments()["model"].(string)
 	if !ok || modelInput == "" {
-		log.Printf("Model not provided or empty, using default: imagen-3.0-generate-002")
-		modelInput = "imagen-3.0-generate-002"
+		log.Printf("Model not provided or empty, using default: imagen-4.0-generate-001")
+		modelInput = "imagen-4.0-generate-001"
 	}
 
 	canonicalName, found := common.ResolveImagenModel(modelInput)
