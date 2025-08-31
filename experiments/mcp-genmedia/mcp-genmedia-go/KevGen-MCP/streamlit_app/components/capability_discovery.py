@@ -258,10 +258,13 @@ class CapabilityDiscovery:
         
         return {
             "social_media_post": {
-                "title": "📱 Social Media Content Creation",
+                "name": "📱 Social Media Content Creation",
+                "title": "📱 Social Media Content Creation", 
                 "description": "Create engaging social media content with image, video, and text",
                 "difficulty": "beginner",
                 "estimated_time": "3-5 minutes",
+                "required_servers": ["imagen", "veo", "gemini"],
+                "media_types": ["image", "video"],
                 "steps": [
                     {
                         "tool": "imagen_t2i",
@@ -283,10 +286,13 @@ class CapabilityDiscovery:
             },
             
             "marketing_video": {
+                "name": "🎬 Marketing Video Production",
                 "title": "🎬 Marketing Video Production",
                 "description": "Create a complete marketing video with visuals, music, and narration",
-                "difficulty": "intermediate",
+                "difficulty": "intermediate", 
                 "estimated_time": "8-12 minutes",
+                "required_servers": ["imagen", "veo", "lyria", "chirp3"],
+                "media_types": ["video", "audio"],
                 "steps": [
                     {
                         "tool": "imagen_t2i",
@@ -318,10 +324,13 @@ class CapabilityDiscovery:
             },
             
             "creative_story": {
+                "name": "📖 Creative Storytelling",
                 "title": "📖 Creative Storytelling",
                 "description": "Bring stories to life with visuals, animation, and audio",
                 "difficulty": "intermediate",
                 "estimated_time": "10-15 minutes",
+                "required_servers": ["gemini", "imagen", "veo", "lyria", "chirp3"],
+                "media_types": ["image", "video", "audio"],
                 "steps": [
                     {
                         "tool": "gemini_multimodal",
@@ -353,10 +362,13 @@ class CapabilityDiscovery:
             },
             
             "podcast_intro": {
+                "name": "🎙️ Podcast Intro Creation",
                 "title": "🎙️ Podcast Intro Creation",
                 "description": "Design a professional podcast introduction with music and voiceover",
                 "difficulty": "beginner",
                 "estimated_time": "5-8 minutes",
+                "required_servers": ["imagen", "lyria", "chirp3", "avtool"],
+                "media_types": ["image", "audio"],
                 "steps": [
                     {
                         "tool": "imagen_t2i",
@@ -431,6 +443,133 @@ class CapabilityDiscovery:
                     suggestions.append(workflow_id)
         
         return suggestions[:3]  # Return top 3 suggestions
+    
+    def analyze_user_intent(self, user_input: str) -> Dict[str, Any]:
+        """Analyze user input to determine intent and context"""
+        if not user_input:
+            return {}
+        
+        user_input_lower = user_input.lower()
+        context = {}
+        
+        # Detect intent keywords
+        if any(keyword in user_input_lower for keyword in ["create", "generate", "make", "produce"]):
+            context["intent"] = "create"
+        elif any(keyword in user_input_lower for keyword in ["edit", "modify", "change", "update"]):
+            context["intent"] = "edit"
+        elif any(keyword in user_input_lower for keyword in ["convert", "transform", "change format"]):
+            context["intent"] = "convert"
+        else:
+            context["intent"] = "unknown"
+        
+        # Detect media types
+        media_types = []
+        if any(keyword in user_input_lower for keyword in ["image", "picture", "photo", "visual"]):
+            media_types.append("image")
+        if any(keyword in user_input_lower for keyword in ["video", "clip", "movie", "film"]):
+            media_types.append("video")
+        if any(keyword in user_input_lower for keyword in ["music", "song", "audio", "sound"]):
+            media_types.append("audio")
+        if any(keyword in user_input_lower for keyword in ["voice", "speech", "narration", "talk"]):
+            media_types.append("voice")
+        
+        context["media_types"] = media_types
+        context["keywords"] = user_input_lower.split()
+        
+        return context
+    
+    def get_relevant_capabilities(self, available_servers: List[str], context: Dict[str, Any] = None) -> List[ToolCapability]:
+        """Get capabilities relevant to user context and available servers"""
+        relevant_caps = []
+        
+        # If no context provided, return random capabilities from available servers
+        if not context:
+            for server_name in available_servers:
+                server_caps = self.get_capabilities_by_server(server_name)
+                relevant_caps.extend(server_caps[:2])  # Add up to 2 capabilities per server
+            return relevant_caps[:6]  # Return top 6
+        
+        # Filter capabilities based on context
+        media_types = context.get("media_types", [])
+        intent = context.get("intent", "")
+        keywords = context.get("keywords", [])
+        
+        # Match capabilities to media types and intent
+        for cap_name, capability in self.capabilities.items():
+            # Skip if server not available
+            if capability.server not in available_servers:
+                continue
+            
+            # Match by media type
+            if media_types:
+                cap_media_match = False
+                for media_type in media_types:
+                    if (media_type == "image" and "image" in capability.output_type.lower()) or \
+                       (media_type == "video" and "video" in capability.output_type.lower()) or \
+                       (media_type == "audio" and "audio" in capability.output_type.lower()) or \
+                       (media_type == "voice" and "audio" in capability.output_type.lower()):
+                        cap_media_match = True
+                        break
+                
+                if cap_media_match:
+                    relevant_caps.append(capability)
+            
+            # Match by keywords in description or examples
+            elif keywords:
+                for keyword in keywords:
+                    if keyword in capability.description.lower() or \
+                       any(keyword in example.lower() for example in capability.examples):
+                        relevant_caps.append(capability)
+                        break
+        
+        # If no specific matches, return some capabilities from available servers
+        if not relevant_caps:
+            for server_name in available_servers:
+                server_caps = self.get_capabilities_by_server(server_name)
+                relevant_caps.extend(server_caps[:1])  # Add 1 capability per server
+        
+        return relevant_caps[:6]  # Return top 6 relevant capabilities
+    
+    def get_suggested_workflows(self, available_servers: List[str], context: Dict[str, Any] = None) -> Dict[str, Dict[str, Any]]:
+        """Get workflow suggestions based on available servers and context"""
+        suggested_workflows = {}
+        
+        if not available_servers:
+            return suggested_workflows
+        
+        # If context is available, filter workflows based on intent and media types
+        if context:
+            intent = context.get("intent", "")
+            media_types = context.get("media_types", [])
+            keywords = context.get("keywords", [])
+            
+            # Match workflows to context
+            for workflow_id, workflow in self.workflow_templates.items():
+                # Check if required servers are available
+                required_servers = workflow.get("required_servers", [])
+                if not all(server in available_servers for server in required_servers):
+                    continue
+                
+                # Match by media types
+                workflow_media_types = workflow.get("media_types", [])
+                if media_types and any(mt in workflow_media_types for mt in media_types):
+                    suggested_workflows[workflow_id] = workflow
+                    continue
+                
+                # Match by keywords
+                workflow_desc = workflow.get("description", "").lower()
+                workflow_name = workflow.get("name", "").lower()
+                if keywords and any(keyword in workflow_desc or keyword in workflow_name for keyword in keywords):
+                    suggested_workflows[workflow_id] = workflow
+        
+        # If no context matches or no context provided, return some workflows based on available servers
+        if not suggested_workflows:
+            for workflow_id, workflow in list(self.workflow_templates.items())[:3]:  # Return first 3
+                required_servers = workflow.get("required_servers", [])
+                if all(server in available_servers for server in required_servers):
+                    suggested_workflows[workflow_id] = workflow
+        
+        return suggested_workflows
 
 
 def render_capability_browser():
@@ -445,15 +584,15 @@ def render_capability_browser():
     
     with col1:
         categories = list(set(cap.category for cap in discovery.capabilities.values()))
-        selected_category = st.selectbox("Filter by category:", ["All"] + categories)
+        selected_category = st.selectbox("Filter by category:", ["All"] + categories, key="capability_category_filter")
     
     with col2:
         difficulties = ["All", "beginner", "intermediate", "advanced"]
-        selected_difficulty = st.selectbox("Filter by difficulty:", difficulties)
+        selected_difficulty = st.selectbox("Filter by difficulty:", difficulties, key="capability_difficulty_filter")
     
     with col3:
         output_types = list(set(cap.output_type for cap in discovery.capabilities.values()))
-        selected_output = st.selectbox("Filter by output:", ["All"] + output_types)
+        selected_output = st.selectbox("Filter by output:", ["All"] + output_types, key="capability_output_filter")
     
     # Get filtered capabilities
     capabilities = list(discovery.capabilities.values())
@@ -504,6 +643,7 @@ def render_capability_card(capability: ToolCapability):
                 if st.button(f"Try this example", key=f"try_{capability.name}_{i}"):
                     st.session_state.suggested_prompt = example
                     st.success(f"✨ Prompt added to chat input!")
+                    st.rerun()
         
         # Use cases
         with st.expander("🎯 Use Cases", expanded=False):
@@ -589,7 +729,7 @@ def render_smart_suggestions(user_input: str = ""):
     # Show capability suggestions
     st.subheader("✨ Smart Suggestions")
     
-    for cap_name, capability in relevant_caps.items():
+    for capability in relevant_caps:
         with st.expander(f"🔧 {capability.name}", expanded=False):
             st.write(capability.description)
             
@@ -597,7 +737,7 @@ def render_smart_suggestions(user_input: str = ""):
             if capability.examples:
                 st.write("**Examples:**")
                 for i, example in enumerate(capability.examples[:2]):  # Show first 2 examples
-                    if st.button(f"💡 {example}", key=f"example_{cap_name}_{i}_{unique_id}"):
+                    if st.button(f"💡 {example}", key=f"example_{capability.name}_{i}_{unique_id}"):
                         st.session_state.suggested_prompt = example
                         st.rerun()
     

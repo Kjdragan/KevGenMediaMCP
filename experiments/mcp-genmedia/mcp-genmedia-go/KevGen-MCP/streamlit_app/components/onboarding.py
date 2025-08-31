@@ -184,11 +184,14 @@ def render_onboarding_modal():
     
     with col3:
         if st.button(current_step["action"]):
+            print(f"🔥 ONBOARDING_MODAL: Action button clicked for step: {current_step['id']}")
             if current_step["id"] == "first_creation":
                 # Set up first creation
+                print(f"🔥 ONBOARDING_MODAL: Setting first_creation_mode = True")
                 st.session_state.first_creation_mode = True
             elif current_step["id"] == "advanced_features":
                 # Show advanced features
+                print(f"🔥 ONBOARDING_MODAL: Setting show_advanced_features = True")
                 st.session_state.show_advanced_features = True
             
             if not onboarding.advance_onboarding():
@@ -196,6 +199,7 @@ def render_onboarding_modal():
                 st.balloons()
                 st.success("🎉 Welcome to your creative journey!")
             
+            print(f"🔥 ONBOARDING_MODAL: About to call st.rerun()")
             st.rerun()
 
 
@@ -226,7 +230,11 @@ def render_server_status_onboarding():
 def render_first_creation_helper():
     """Render helper for user's first creation"""
     
-    if not st.session_state.get("first_creation_mode", False):
+    first_creation_mode = st.session_state.get("first_creation_mode", False)
+    print(f"🔥 ONBOARDING: render_first_creation_helper() called, first_creation_mode = {first_creation_mode}")
+    
+    if not first_creation_mode:
+        print(f"🔥 ONBOARDING: first_creation_mode is False, returning early")
         return
     
     st.info("🌟 **First Creation Mode Active** - We'll guide you through your first creation!")
@@ -245,23 +253,35 @@ def render_first_creation_helper():
             "Create a motivational quote image"
         ]
         
+        # Use stable key that doesn't change between reruns
+        stable_prefix = "first_creation"
+        print(f"🔥 ONBOARDING: About to render {len(easy_prompts)} suggestion buttons with stable prefix")
+        
         for i, prompt in enumerate(easy_prompts):
-            if st.button(f"💡 {prompt}", key=f"first_prompt_{i}"):
+            stable_key = f"{stable_prefix}_{i}"
+            print(f"🔥 ONBOARDING: Rendering button {i}: '{prompt}' with key='{stable_key}'")
+            if st.button(f"💡 {prompt}", key=stable_key):
+                print(f"🔥 ONBOARDING: Button '{prompt}' clicked!")
+                print(f"🔥 ONBOARDING: Setting suggested_prompt = '{prompt}'")
                 st.session_state.suggested_prompt = prompt
+                print(f"🔥 ONBOARDING: Set first_creation_mode = False")
                 st.session_state.first_creation_mode = False
                 st.success(f"Great choice! Prompt added to input. Now hit Enter to create!")
+                print(f"🔥 ONBOARDING: About to call st.rerun()")
+                st.rerun()
         
         # Option to use custom prompt
         st.write("**Or describe what you want to create:**")
-        custom_prompt = st.text_input("Your idea:", placeholder="Describe what you want to create...")
+        custom_prompt = st.text_input("Your idea:", placeholder="Describe what you want to create...", key="first_creation_custom_input")
         
-        if custom_prompt and st.button("✨ Create This"):
+        if custom_prompt and st.button("✨ Create This", key="first_creation_custom_btn"):
             st.session_state.suggested_prompt = custom_prompt
             st.session_state.first_creation_mode = False
             st.success("Perfect! Your prompt is ready. Hit Enter to create!")
+            st.rerun()
         
         # Exit first creation mode
-        if st.button("❌ Exit Helper"):
+        if st.button("❌ Exit Helper", key="first_creation_exit_btn"):
             st.session_state.first_creation_mode = False
             st.rerun()
 
@@ -317,9 +337,11 @@ def render_help_sidebar():
             prompt = smart_prompting.generate_prompt_from_template(random_template)
             st.session_state.suggested_prompt = prompt
             st.sidebar.success("Random prompt generated!")
+            st.rerun()
     
     if st.sidebar.button("🔍 Browse Tools"):
         st.session_state.show_capability_browser = True
+        st.rerun()
 
 
 def render_contextual_tips(context: str, available_servers: List[str]):
@@ -385,6 +407,7 @@ def render_inspiration_panel():
             if st.button(f"💡 {prompt}", key=f"inspire_{prompt[:20]}"):
                 st.session_state.suggested_prompt = prompt
                 st.success("Inspiration added to input!")
+                st.rerun()
     
     with col2:
         st.write("**🎬 Project Ideas**")
@@ -399,6 +422,7 @@ def render_inspiration_panel():
             if st.button(f"🚀 {idea}", key=f"project_{idea[:20]}"):
                 st.session_state.suggested_workflow = idea
                 st.success("Project idea selected!")
+                st.rerun()
 
 
 def render_achievement_system():

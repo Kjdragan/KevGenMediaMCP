@@ -288,8 +288,12 @@ class SmartPrompting:
 def render_smart_prompt_input(placeholder: str = "What would you like to create?"):
     """Render enhanced prompt input with smart suggestions"""
     
-    import uuid
-    unique_id = str(uuid.uuid4())[:8]
+    # Use stable key based on context (without changing UUIDs)
+    # Remove any changing UUID parts from placeholder for stable hashing
+    stable_placeholder = placeholder.split('_')[0] if '_' in placeholder else placeholder
+    import hashlib
+    context_hash = hashlib.md5(stable_placeholder.encode()).hexdigest()[:8]
+    input_key = f"smart_prompt_input_{context_hash}"
     
     smart_prompting = SmartPrompting()
     
@@ -297,30 +301,46 @@ def render_smart_prompt_input(placeholder: str = "What would you like to create?
     col1, col2 = st.columns([4, 1])
     
     with col1:
+        # Check for suggested prompt from session state
+        suggested_prompt = st.session_state.get('suggested_prompt', '')
+        print(f"🔥 SMART_PROMPT: render_smart_prompt_input() called")
+        print(f"🔥 SMART_PROMPT: input_key = '{input_key}'")
+        print(f"🔥 SMART_PROMPT: suggested_prompt = '{suggested_prompt}'")
+        
+        # If there's a suggested prompt, clear it after using it once
+        if suggested_prompt:
+            print(f"🔥 SMART_PROMPT: Clearing suggested_prompt from session state")
+            st.session_state.suggested_prompt = ''
+        
+        print(f"🔥 SMART_PROMPT: Creating text_area with key='{input_key}', value='{suggested_prompt}'")
         user_input = st.text_area(
             label="Your creative prompt:",
             placeholder=placeholder,
             height=100,
-            key=f"smart_prompt_input_{unique_id}",
+            key=input_key,
+            value=suggested_prompt,  # Use suggested prompt as initial value
             help="Describe what you want to create. Be specific about style, mood, and details!"
         )
+        print(f"🔥 SMART_PROMPT: text_area returned: '{user_input}'")
     
     with col2:
         st.write("**Quick Actions**")
         
-        if st.button("🎲 Random Idea", help="Get a random creative prompt", key=f"random_idea_btn_{unique_id}"):
+        if st.button("🎲 Random Idea", help="Get a random creative prompt", key=f"random_idea_btn_{context_hash}"):
             templates = smart_prompting.get_prompt_templates()
             if templates:
                 random_template = random.choice(templates)
                 generated_prompt = smart_prompting.generate_prompt_from_template(random_template)
-                st.session_state.smart_prompt_input = generated_prompt
+                st.session_state.suggested_prompt = generated_prompt
                 st.rerun()
         
-        if st.button("✨ Templates", help="Browse prompt templates", key=f"templates_btn_{unique_id}"):
+        if st.button("✨ Templates", help="Browse prompt templates", key=f"templates_btn_{context_hash}"):
             st.session_state.show_templates = True
+            st.rerun()
         
-        if st.button("💡 Examples", help="Show example prompts", key=f"examples_btn_{unique_id}"):
+        if st.button("💡 Examples", help="Show example prompts", key=f"examples_btn_{context_hash}"):
             st.session_state.show_examples = True
+            st.rerun()
     
     # Show prompt improvements if user has typed something
     if user_input:
@@ -330,6 +350,7 @@ def render_smart_prompt_input(placeholder: str = "What would you like to create?
                 for improvement in improvements:
                     st.write(improvement)
     
+    print(f"🔥 SMART_PROMPT: Returning user_input: '{user_input}'")
     return user_input
 
 
@@ -343,7 +364,7 @@ def render_prompt_templates():
     
     # Category tabs
     categories = list(smart_prompting.prompt_templates.keys())
-    selected_tab = st.selectbox("Choose category:", [cat.replace("_", " ").title() for cat in categories])
+    selected_tab = st.selectbox("Choose category:", [cat.replace("_", " ").title() for cat in categories], key="template_category_select")
     selected_category = selected_tab.lower().replace(" ", "_")
     
     if selected_category in smart_prompting.prompt_templates:

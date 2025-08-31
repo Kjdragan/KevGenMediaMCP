@@ -15,7 +15,7 @@ from dotenv import load_dotenv
 project_root = Path(__file__).parent.parent
 sys.path.insert(0, str(project_root))
 
-from adk_agent.main_agent import KevGenADKAgent
+from adk_agent.main_agent import root_agent
 from adk_agent.config import ADKAgentConfig
 from streamlit_app.pages import multimodal
 from streamlit_app.components import (
@@ -119,9 +119,8 @@ st.markdown("""
 def initialize_agent():
     """Initialize the ADK agent with caching"""
     try:
-        config = ADKAgentConfig.load_from_env()
-        agent = KevGenADKAgent(config)
-        return agent
+        # Return the pre-configured root agent from main_agent.py
+        return root_agent
     except Exception as e:
         st.error(f"Failed to initialize ADK agent: {str(e)}")
         return None
@@ -144,8 +143,7 @@ def display_enhanced_sidebar(agent, available_servers: list):
     """Enhanced sidebar with capability discovery and guidance"""
     
     with st.sidebar:
-        st.logo("🎨")
-        st.title("AI Creative Studio")
+        st.title("🎨 AI Creative Studio")
         
         # Welcome message for new users
         if not st.session_state.get("onboarding_completed", False):
@@ -208,15 +206,19 @@ def display_enhanced_sidebar(agent, available_servers: list):
         with st.expander("🔍 Explore Capabilities", expanded=False):
             if st.button("🎯 Browse All Tools", use_container_width=True):
                 st.session_state.show_capability_browser = True
+                st.rerun()
             
             if st.button("📚 View Templates", use_container_width=True):
                 st.session_state.show_templates = True
+                st.rerun()
             
             if st.button("🎬 Guided Workflows", use_container_width=True):
                 st.session_state.show_workflows = True
+                st.rerun()
             
             if st.button("✨ Get Inspiration", use_container_width=True):
                 st.session_state.show_inspiration = True
+                st.rerun()
         
         # Quick actions
         with st.expander("⚡ Quick Actions", expanded=False):
@@ -245,6 +247,7 @@ def display_enhanced_sidebar(agent, available_servers: list):
                     prompt = smart_prompting.generate_prompt_from_template(random_template)
                     st.session_state.suggested_prompt = prompt
                     st.success("💡 Random idea generated!")
+                    st.rerun()
         
         # Progress tracking and achievements
         render_progress_tracker()
@@ -336,7 +339,7 @@ def render_capability_browser_modal():
     """Render capability browser as modal"""
     render_capability_browser()
     
-    if st.button("❌ Close", use_container_width=True):
+    if st.button("❌ Close", use_container_width=True, key="close_capability_browser"):
         st.session_state.show_capability_browser = False
         st.rerun()
 
@@ -346,7 +349,7 @@ def render_workflow_browser_modal(available_servers: list):
     """Render workflow browser as modal"""
     render_workflow_browser(available_servers)
     
-    if st.button("❌ Close", use_container_width=True):
+    if st.button("❌ Close", use_container_width=True, key="close_workflows"):
         st.session_state.show_workflows = False
         st.rerun()
 
@@ -357,7 +360,7 @@ def render_templates_modal():
     from streamlit_app.components.smart_prompting import render_prompt_templates
     render_prompt_templates()
     
-    if st.button("❌ Close", use_container_width=True):
+    if st.button("❌ Close", use_container_width=True, key="close_templates"):
         st.session_state.show_templates = False
         st.rerun()
 
@@ -367,7 +370,7 @@ def render_inspiration_modal():
     """Render inspiration generator as modal"""
     render_inspiration_generator("modal")
     
-    if st.button("❌ Close", use_container_width=True):
+    if st.button("❌ Close", use_container_width=True, key="close_inspiration"):
         st.session_state.show_inspiration = False
         st.rerun()
 

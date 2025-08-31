@@ -219,7 +219,7 @@ def show_error_status(error_message: str, error_type: str = "Generation Error", 
     if retry_callback:
         col1, col2 = st.columns([1, 4])
         with col1:
-            if st.button("🔄 Retry"):
+            if st.button("🔄 Retry", key="retry_generation"):
                 retry_callback()
         with col2:
             st.caption("Try again or check server status")
@@ -244,8 +244,8 @@ def show_completion_celebration(media_type: str, generation_time: float):
     # Quick actions
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.button("💾 Save", help="Save to downloads")
+        st.button("💾 Save", help="Save to downloads", key="celebration_save")
     with col2:
-        st.button("🔄 Generate Another", help="Create variation")  
+        st.button("🔄 Generate Another", help="Create variation", key="celebration_generate_another")  
     with col3:
-        st.button("📤 Share", help="Share this creation")
+        st.button("📤 Share", help="Share this creation", key="celebration_share")

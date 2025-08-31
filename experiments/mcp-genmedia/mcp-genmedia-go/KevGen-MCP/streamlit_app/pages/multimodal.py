@@ -112,25 +112,23 @@ def render_file_upload_area():
 def render_enhanced_chat_input(agent, media_focus: Optional[str] = None):
     """Render enhanced chat input with smart prompting"""
     
-    # Use suggested prompt if available
-    suggested_prompt = st.session_state.get('suggested_prompt', '')
-    
     # Generate contextual placeholder
     placeholder = get_contextual_placeholder(media_focus, agent)
     
     # Smart prompt input with templates and suggestions
-    import uuid
-    unique_id = str(uuid.uuid4())[:8]
+    print(f"🔥 MULTIMODAL: About to call render_smart_prompt_input with placeholder='{placeholder}'")
     user_input = render_smart_prompt_input(
-        placeholder=f"{placeholder}_{unique_id}"
+        placeholder=placeholder
     )
+    print(f"🔥 MULTIMODAL: render_smart_prompt_input returned: '{user_input}'")
     
-    # Clear suggested prompt after use
-    if user_input and suggested_prompt:
-        st.session_state.suggested_prompt = ''
+    # Note: suggested_prompt is cleared by render_smart_prompt_input() itself
     
     if user_input:
+        print(f"🔥 MULTIMODAL: User input detected, calling handle_user_input")
         handle_user_input(user_input, agent, media_focus)
+    else:
+        print(f"🔥 MULTIMODAL: No user input detected")
 
 
 def handle_user_input(user_input: str, agent, media_focus: Optional[str] = None):

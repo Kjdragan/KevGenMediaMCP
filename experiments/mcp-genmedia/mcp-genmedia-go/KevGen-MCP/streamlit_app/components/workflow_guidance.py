@@ -424,14 +424,14 @@ def render_workflow_browser(available_servers: List[str]):
     
     with col1:
         categories = list(set(w.category for w in guidance.workflows.values()))
-        selected_category = st.selectbox("Filter by category:", ["All"] + categories)
+        selected_category = st.selectbox("Filter by category:", ["All"] + categories, key="workflow_category_filter")
     
     with col2:
         difficulties = ["All", "beginner", "intermediate", "advanced"]
-        selected_difficulty = st.selectbox("Filter by difficulty:", difficulties)
+        selected_difficulty = st.selectbox("Filter by difficulty:", difficulties, key="workflow_difficulty_filter")
     
     with col3:
-        show_compatible = st.checkbox("Only show compatible workflows", value=True)
+        show_compatible = st.checkbox("Only show compatible workflows", value=True, key="workflow_compatibility_filter")
     
     # Get filtered workflows
     workflows = list(guidance.workflows.values())
@@ -565,6 +565,7 @@ def render_active_workflow_guidance():
             if st.button("📝 Use This Prompt", key=f"use_step_prompt_{step_index}"):
                 st.session_state.suggested_prompt = current_step.prompt_template
                 st.success("Prompt added to chat input!")
+                st.rerun()
             
             # Tips
             if current_step.tips:
